@@ -386,6 +386,16 @@ html.dark .tabs button.on{background:rgba(255,255,255,.13);color:var(--on-band);
 .likeBtn,.replyBtn{display:inline-flex;align-items:center;gap:5px;border:1px solid transparent;background:transparent;color:var(--muted);font-weight:700;font-size:.78em;
   padding:3px 8px;border-radius:999px;cursor:pointer;transition:background-color .15s,color .15s,transform .12s var(--ease),border-color .15s;}
 .likeBtn .ic{width:1.1em;height:1.1em;}
+.pav{display:inline-grid;place-items:center;border-radius:50%;object-fit:cover;background:var(--pc,var(--navy));color:#fff;font-weight:700;flex:0 0 auto;text-transform:uppercase;line-height:1;}
+.pav.sm{width:26px;height:26px;font-size:.72rem;}
+.pav.xs{width:20px;height:20px;font-size:.6rem;box-shadow:0 0 0 2px var(--paper);}
+.byAv{display:inline-flex;flex:0 0 auto;}
+.byAv:empty{display:none;}
+.lav{display:inline-flex;align-items:center;}
+.lav:empty{display:none;}
+.lav .pav + .pav{margin-left:-7px;}
+.note .nav.hasPhoto{background:none;padding:0;overflow:hidden;}
+.note .nav img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;}
 .likeBtn:hover,.replyBtn:hover{background:color-mix(in srgb, var(--tc) 12%, transparent);color:var(--tc);}
 .likeBtn:active,.replyBtn:active{transform:scale(.92);}
 .likeBtn.on{color:var(--tc);background:color-mix(in srgb, var(--tc) 12%, var(--paper));}
@@ -1001,6 +1011,18 @@ function colorFor(name){
   if(i>=0) return PEOPLE[i%PEOPLE.length];
   let h=0; for(const c of String(name||'')) h=(h*31+c.charCodeAt(0))>>>0; return PEOPLE[h%PEOPLE.length];
 }
+/* Profile photos from the portal's user records. Anyone without a photo gets
+   their first initial in their color. */
+function userOfUid(u){ return u ? Object.values(USERS||{}).find(x=>x.uid===u)||null : null; }
+function userOfName(n){ return n ? Object.values(USERS||{}).find(x=>x.username===n)||null : null; }
+function avHTML(u, name, cls){
+  const nm=(u&&u.username)||name||'';
+  if(!nm) return '';
+  const label=esc(u&&u.firstName ? u.firstName : nm);
+  return u&&u.photo ? `<img class="pav ${cls||''}" src="${esc(u.photo)}" alt="" title="${label}">`
+    : `<span class="pav ${cls||''}" style="--pc:${colorFor(nm)}" title="${label}" aria-hidden="true">${esc(String(u&&u.firstName||nm).charAt(0).toUpperCase())}</span>`;
+}
+function setAv(el, html){ if(el && el.dataset.av!==html){ el.dataset.av=html; el.innerHTML=html; } }
 function nameOfUid(u){ const r=Object.values(USERS||{}).find(x=>x.uid===u); return r ? r.username : ''; }
 function toast(msg){
   const t=document.createElement('div'); t.className='toast'; t.textContent=msg; document.body.appendChild(t);
@@ -1555,7 +1577,7 @@ function renderAgenda(){
     return `<section class="topicSec">
       <div class="topicHead" role="button" tabindex="0" aria-expanded="false" onclick="tapTopic('${b.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();tapTopic('${b.id}');}">
         <span class="tnode" aria-hidden="true">${icon('tick')}</span>
-        <div class="ttx"></div><span class="nc"></span>
+        <span class="byAv"></span><div class="ttx"></div><span class="nc"></span>
         ${ro?'':`<div class="tools" ${stop}><button class="iconBtn" aria-label="Edit topic" onclick="editTopic('${b.id}')">${icon('pen')}</button><button class="iconBtn" aria-label="Delete topic" onclick="deleteTopic('${b.id}')">${icon('x')}</button></div>
         <span class="dgrip" aria-label="Drag topic" ${stop} onpointerdown="dragStart(event,'topic','${b.id}')">${icon('grip')}</span>`}
         <span class="chev" aria-hidden="true">${icon('down')}</span>
@@ -1571,6 +1593,7 @@ function renderAgenda(){
       blk.classList.toggle('allDone', list.length>0 && list.every(a=>a.done));
       blk.querySelector('.topicHead').setAttribute('aria-expanded', open);
       blk.querySelector('.ttx').textContent=b.t.text;
+      setAv(blk.querySelector('.topicHead .byAv'), avHTML(userOfUid(b.t.by), '', 'sm'));
       blk.querySelector('.nc').textContent=list.length ? list.length+(list.length===1?' item':' items') : '';
     }
     renderItemsInto(blk.querySelector('.items'), list, ro);
@@ -1601,7 +1624,7 @@ function renderItemsInto(box, list, ro){
   keyed(box, list, a=>a.id, a=>`<div class="agSec">
       <div class="agItem" role="button" tabindex="0" aria-expanded="false" onclick="tapItem('${a.id}')" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();tapItem('${a.id}');}">
         <input type="checkbox" class="chk" ${ro?'disabled':''} aria-label="Done" ${stop} onchange="SUB('agenda').doc('${a.id}').update({done:this.checked}).catch(fail)">
-        <div class="txt"><span class="strike"></span></div>
+        <span class="byAv"></span><div class="txt"><span class="strike"></span></div>
         <span class="nc"></span>
         ${ro?'':`<div class="tools" ${stop}>
           <button class="iconBtn" aria-label="Edit" onclick="editAgenda('${a.id}')">${icon('pen')}</button>
@@ -1619,6 +1642,7 @@ function renderItemsInto(box, list, ro){
     item.classList.toggle('done', !!a.done);
     const c=item.querySelector('input'); if(c && c.checked!==!!a.done) c.checked=!!a.done;
     const t=item.querySelector('.strike'); if(t.textContent!==a.text) t.textContent=a.text;
+    setAv(item.querySelector('.byAv'), avHTML(userOfUid(a.by), '', 'sm'));
     const mine=notes.filter(n=>n.agendaId===a.id && !n.parentId);
     item.querySelector('.nc').textContent=mine.length ? mine.length+(mine.length===1?' note':' notes') : '';
     renderNotesInto(sec.querySelector('.notes'), mine, notes, ro);
@@ -1630,7 +1654,7 @@ function noteMake(n, ro, isReply){
   if(NOTE_EDIT===n.id) return `<div class="noteWrap"><div class="note editing" style="--pc:${colorFor(n.byName)}"><textarea class="noteEdit" oninput="autoGrow(this)">${esc(n.text)}</textarea>
     <div class="row" style="justify-content:flex-end;margin-top:6px;"><button class="btn secondary sm" onclick="NOTE_EDIT=null;renderAgenda()">Cancel</button><button class="btn tc sm" onclick="saveNoteEdit('${n.id}', this)">Save</button></div></div></div>`;
   return `<div class="noteWrap"><div class="note" style="--pc:${colorFor(n.byName)}"><span class="nav" aria-hidden="true"></span><div class="bub"><div class="who"><span class="nm"></span><span class="tm"></span></div><div class="body"></div></div>
-    <div class="nActs"><button class="likeBtn" onclick="toggleLike('${n.id}')"><span class="li"></span><span class="lc"></span></button>
+    <div class="nActs"><button class="likeBtn" onclick="toggleLike('${n.id}')"><span class="li"></span><span class="lav"></span><span class="lc"></span></button>
       ${(ro||isReply)?'':`<button class="replyBtn" onclick="openReply('${n.id}')">Reply</button>`}
       <span class="sp"></span>
       ${(!ro&&(mine||ME.isAdmin))?`<span class="own">${mine?`<button class="iconBtn" aria-label="Edit note" onclick="editNote('${n.id}')">${icon('pen')}</button>`:''}<button class="iconBtn" aria-label="Delete note" onclick="deleteNote('${n.id}')">${icon('x')}</button></span>`:''}
@@ -1639,7 +1663,7 @@ function noteMake(n, ro, isReply){
 function notePatch(el, n){
   if(NOTE_EDIT===n.id) return;
   el.querySelector('.nm').textContent=n.byName||'';
-  const av=el.querySelector('.nav'); if(av) av.textContent=String(n.byName||'?').slice(0,1);
+  const av=el.querySelector('.nav'); if(av){ const u=userOfUid(n.by)||userOfName(n.byName); setAv(av, u&&u.photo ? `<img src="${esc(u.photo)}" alt="">` : esc(String(n.byName||'?').slice(0,1))); av.classList.toggle('hasPhoto', !!(u&&u.photo)); }
   el.querySelector('.tm').textContent=fmtTime(n.at||0)+(n.editedAt?', edited':'');
   const b=el.querySelector('.body'); if(b.textContent!==n.text) b.textContent=n.text;
   const L=likesOf(n.id), on=L.some(l=>l.uid===ME.uid), btn=el.querySelector('.likeBtn');
@@ -1647,6 +1671,7 @@ function notePatch(el, n){
   const want=on?'thumbf':'thumb';
   if(btn.dataset.ic!==want){ btn.dataset.ic=want; btn.querySelector('.li').innerHTML=icon(want); }
   btn.querySelector('.lc').textContent=L.length||'';
+  setAv(btn.querySelector('.lav'), L.slice(0,4).map(l=>avHTML(userOfUid(l.uid)||userOfName(l.name), l.name, 'xs')).join(''));
   btn.title=L.length ? L.map(l=>l.name).join(', ') : 'Like';
   btn.setAttribute('aria-label', on ? 'Unlike' : 'Like');
   btn.setAttribute('aria-pressed', on);
