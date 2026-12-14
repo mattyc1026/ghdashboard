@@ -321,9 +321,9 @@
 <script>
 /* =========================================================================
    LEADS
-   Contacts pulled from the portal's Job History (a job lands there once it's
-   paid in full). Hand-entered leads sit in the same list, and every lead can
-   be edited or removed here.
+   Contacts from jobs we actually completed, taken from the portal's Job
+   History. Declined jobs and others we never did are left out. Hand-entered
+   leads sit in the same list, and every lead can be edited or removed here.
 
    Job History is the portal's record, so this page never writes back to it.
    Edits to a lead that came from a work order are kept as an overlay, and
@@ -390,6 +390,7 @@ function jobLeads(){
   for(var i = 0; i < wos.length; i++){
     var wo = wos[i];
     if(!wo || !wo.movedToHistoryAt) continue;   /* Job History only */
+    if(wo.estimateDeclined || !(wo.jobComplete || wo.invoiceDone)) continue;   /* jobs we actually did */
     var c = wo.customer || {};
     if(!(c.name || c.phone || c.email)) continue;
     out.push({
