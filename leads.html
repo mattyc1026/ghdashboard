@@ -321,10 +321,9 @@
 <script>
 /* =========================================================================
    LEADS
-   Contacts pulled from the portal's Job History. A job only counts once it
-   carries a SURVEY note, the same condition the portal uses to move a work
-   order out of Surveys and into Job History. Hand-entered leads sit in the
-   same list, and every lead can be edited or removed here.
+   Contacts pulled from the portal's Job History (a job lands there once it's
+   paid in full). Hand-entered leads sit in the same list, and every lead can
+   be edited or removed here.
 
    Job History is the portal's record, so this page never writes back to it.
    Edits to a lead that came from a work order are kept as an overlay, and
@@ -385,20 +384,12 @@ function normalizeStore(raw){
 }
 
 /* -------------------------------------------------------------- sources -- */
-function hasSurveyNote(wo){
-  var notes = (wo && wo.notes) || [];
-  for(var i = 0; i < notes.length; i++){
-    if(String((notes[i] && notes[i].type) || '').toUpperCase() === 'SURVEY') return true;
-  }
-  return false;
-}
 function jobLeads(){
   var wos = (portalDB && portalDB.workOrders) || [];
   var out = [];
   for(var i = 0; i < wos.length; i++){
     var wo = wos[i];
     if(!wo || !wo.movedToHistoryAt) continue;   /* Job History only */
-    if(!hasSurveyNote(wo)) continue;            /* survey note required */
     var c = wo.customer || {};
     if(!(c.name || c.phone || c.email)) continue;
     out.push({
